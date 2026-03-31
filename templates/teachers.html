@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+{% block content %}
+  <div class="page-title">
+    <i class="fa-solid fa-chalkboard-user" style="color: var(--primary);"></i>
+    <h1>Teachers</h1>
+  </div>
+
+  <div class="card">
+    <div class="card-pad">
+      <form method="get" class="grid" style="grid-template-columns: 1fr 1fr; gap: 12px;">
+        <div class="field" style="margin:0;">
+          <label for="q"><i class="fa-solid fa-magnifying-glass"></i> Search</label>
+          <div class="suggest-wrap">
+            <div class="input-group">
+              <div class="input-iconbox" aria-hidden="true"><i class="fa-solid fa-magnifying-glass"></i></div>
+              <input
+                id="q"
+                name="q"
+                type="search"
+                placeholder="Name, subject, phone, email"
+                value="{{ q }}"
+                data-suggest="teachers"
+                data-suggest-container="teachersSuggestBox"
+              />
+            </div>
+            <div id="teachersSuggestBox" class="suggest-box" hidden></div>
+          </div>
+        </div>
+        <div style="align-self:end; display:flex; gap:10px; flex-wrap:wrap;">
+          <button class="btn btn-primary" type="submit">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            Search
+          </button>
+          <a class="btn" href="/teachers">
+            <i class="fa-solid fa-rotate-left"></i>
+            Reset
+          </a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div style="height: 12px;"></div>
+
+  <div class="card">
+    <div class="card-pad">
+      <div class="page-title" style="margin:0 0 10px;">
+        <i class="fa-solid fa-table" style="color: var(--primary);"></i>
+        <h1 style="font-size:16px;">Teacher List</h1>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Qualification</th>
+              <th>Subject</th>
+              <th>Phone</th>
+              <th>Email</th>
+              {% if is_admin %}
+                <th>Actions</th>
+              {% endif %}
+            </tr>
+          </thead>
+          <tbody>
+            {% if teachers and teachers|length > 0 %}
+              {% for t in teachers %}
+                <tr>
+                  <td>{{ t.name }}</td>
+                  <td>{{ t.qualification }}</td>
+                  <td>{{ t.subject }}</td>
+                  <td>{{ t.phone }}</td>
+                  <td>{{ t.email }}</td>
+                  {% if is_admin %}
+                    <td>
+                      <div class="btn-row">
+                        <a class="btn btn-sm" href="/teachers?edit={{ t.id }}">
+                          <i class="fa-solid fa-pen-to-square"></i>
+                          Edit
+                        </a>
+                        <form method="post" action="/teachers/delete/{{ t.id }}" style="margin:0;">
+                          <button class="btn btn-sm btn-danger" type="submit" onclick="return confirm('Delete this teacher?');">
+                            <i class="fa-solid fa-trash"></i>
+                            Delete
+                          </button>
+                        </form>
+                      </div>
+                    </td>
+                  {% endif %}
+                </tr>
+              {% endfor %}
+            {% else %}
+              <tr><td colspan="{% if is_admin %}6{% else %}5{% endif %}" class="muted">No teachers found.</td></tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+
+      {% if is_admin %}
+        <div style="margin-top: 12px;" class="btn-row">
+          <a class="btn btn-primary" href="/teachers?new=1">
+            <i class="fa-solid fa-plus"></i>
+            Add Teacher
+          </a>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if is_admin %}
+    {% set open_form = (request.query_params.get('new') == '1') or (edit_teacher is not none) %}
+    <div style="height: 12px;"></div>
+    <details {% if open_form %}open{% endif %}>
+      <summary>
+        <i class="fa-solid fa-clipboard-plus" style="color: var(--primary);"></i>
+        {% if edit_teacher %}Edit Teacher{% else %}Add Teacher{% endif %}
+      </summary>
+      <div class="details-body">
+        {% if edit_teacher %}
+          <form method="post" action="/teachers/edit/{{ edit_teacher.id }}" data-loading="true">
+        {% else %}
+          <form method="post" action="/teachers/add" data-loading="true">
+        {% endif %}
+            <div class="field">
+              <label for="name"><i class="fa-solid fa-user"></i> Name <span class="muted">*</span></label>
+              <div class="input-group">
+                <div class="input-iconbox" aria-hidden="true"><i class="fa-solid fa-user"></i></div>
+                <input id="name" name="name" type="text" required value="{{ edit_teacher.name if edit_teacher else '' }}" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="qualification"><i class="fa-solid fa-graduation-cap"></i> Qualification</label>
+              <div class="input-group">
+                <div class="input-iconbox" aria-hidden="true"><i class="fa-solid fa-graduation-cap"></i></div>
+                <input id="qualification" name="qualification" type="text" value="{{ edit_teacher.qualification if edit_teacher else '' }}" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="subject"><i class="fa-solid fa-book"></i> Subject</label>
+              <div class="input-group">
+                <div class="input-iconbox" aria-hidden="true"><i class="fa-solid fa-book"></i></div>
+                <input id="subject" name="subject" type="text" value="{{ edit_teacher.subject if edit_teacher else '' }}" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="phone"><i class="fa-solid fa-phone"></i> Phone</label>
+              <div class="input-group">
+                <div class="input-iconbox" aria-hidden="true"><i class="fa-solid fa-phone"></i></div>
+                <input id="phone" name="phone" type="text" value="{{ edit_teacher.phone if edit_teacher else '' }}" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="email"><i class="fa-solid fa-envelope"></i> Email</label>
+              <div class="input-group">
+                <div class="input-iconbox" aria-hidden="true"><i class="fa-solid fa-envelope"></i></div>
+                <input id="email" name="email" type="email" value="{{ edit_teacher.email if edit_teacher else '' }}" />
+              </div>
+            </div>
+
+            <div class="btn-row" style="margin-top: 12px;">
+              <button class="btn btn-primary" type="submit">
+                <i class="fa-solid fa-floppy-disk"></i>
+                {% if edit_teacher %}Save Changes{% else %}Add Teacher{% endif %}
+              </button>
+              <a class="btn" href="/teachers">
+                <i class="fa-solid fa-xmark"></i>
+                Cancel
+              </a>
+            </div>
+          </form>
+      </div>
+    </details>
+  {% endif %}
+{% endblock %}
+

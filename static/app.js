@@ -1,0 +1,170 @@
+function $(id){ return document.getElementById(id); }
+
+function setClock(){
+  const el = $("liveTime");
+  if(!el) return;
+  const now = new Date();
+  const dateStr = now.toLocaleDateString();
+  const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  el.textContent = `${dateStr} ${timeStr}`;
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  // Sidebar (mobile)
+  const sidebar = $("sidebar");
+  const overlay = $("sidebarOverlay");
+  const menuBtn = $("menuBtn");
+  const closeBtn = $("sidebarCloseBtn");
+
+  if(menuBtn && sidebar && overlay){
+    menuBtn.addEventListener("click", () => {
+      sidebar.classList.add("open");
+      overlay.classList.add("show");
+    });
+  }
+  if(closeBtn && sidebar && overlay){
+    closeBtn.addEventListener("click", () => {
+      sidebar.classList.remove("open");
+      overlay.classList.remove("show");
+    });
+  }
+  if(overlay){
+    overlay.addEventListener("click", () => {
+      if(sidebar) sidebar.classList.remove("open");
+      overlay.classList.remove("show");
+    });
+  }
+
+  // Live clock
+  setClock();
+  setInterval(setClock, 1000 * 20);
+
+  // Basic loading indicator on submit
+  document.querySelectorAll("form[data-loading='true']").forEach(form => {
+    form.addEventListener("submit", (e) => {
+      const btn = form.querySelector("button[type='submit']");
+      if(!btn) return;
+      btn.disabled = true;
+      btn.dataset.originalText = btn.textContent;
+      btn.innerHTML = "<span class='loading-inline'><span class='spinner'></span> Saving...</span>";
+    });
+  });
+
+  // Dismiss flash
+  document.querySelectorAll("[data-dismiss='flash']").forEach(x => {
+    x.addEventListener("click", () => {
+      const box = x.closest(".flash");
+      if(box) box.remove();
+    });
+  });
+
+  function debounce(fn, wait){
+    let t = null;
+    return function(...args){
+      if(t) clearTimeout(t);
+      t = setTimeout(() => fn.apply(this, args), wait);
+    }
+  }
+
+  async function loadSuggestions(input, container, apiUrl, paramsBuilder){
+    const q = (input.value || "").trim();
+    if(!q || q.length < 1){
+      container.hidden = true;
+      container.innerHTML = "";
+      return;
+    }
+
+    try{
+      const params = paramsBuilder ? paramsBuilder(q) : { q };
+      const url = apiUrl + "?" + new URLSearchParams(params).toString();
+      const res = await fetch(url, { headers: { "Accept": "application/json" } });
+      const data = await res.json();
+      const results = data.results || [];
+
+      if(results.length === 0){
+        container.hidden = true;
+        container.innerHTML = "";
+        return;
+      }
+
+      container.innerHTML = results.map(r => {
+        if(input.dataset.suggest === "students"){
+          const cls = r.class_name ? r.class_name : "";
+          return `
+            <button type="button" class="suggest-item" data-id="${r.id}">
+              <div class="suggest-main">
+                <div class="suggest-title">${r.name}</div>
+                <div class="suggest-sub">Roll: ${r.roll_number}${cls ? " • " + cls : ""}</div>
+              </div>
+              <i class="fa-solid fa-arrow-right" style="color: var(--primary);"></i>
+            </button>
+          `;
+        }
+
+        if(input.dataset.suggest === "teachers"){
+          return `
+            <button type="button" class="suggest-item" data-id="${r.id}">
+              <div class="suggest-main">
+                <div class="suggest-title">${r.name}</div>
+                <div class="suggest-sub">${r.subject || ""}</div>
+              </div>
+              <i class="fa-solid fa-arrow-right" style="color: var(--primary);"></i>
+            </button>
+          `;
+        }
+
+        return "";
+      }).join("");
+
+      container.hidden = false;
+
+      container.querySelectorAll("button[data-id]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          // Keep behavior simple: selecting a suggestion sets the search query and submits the form.
+          const id = btn.getAttribute("data-id");
+          const title = btn.querySelector(".suggest-title")?.textContent || "";
+          input.value = title;
+          container.hidden = true;
+          container.innerHTML = "";
+          const form = input.closest("form");
+          if(form) form.submit();
+        });
+      });
+    }catch(e){
+      // If network fails, just hide suggestions.
+      container.hidden = true;
+      container.innerHTML = "";
+    }
+  }
+
+  document.querySelectorAll("input[data-suggest]").forEach(input => {
+    const containerId = input.dataset.suggestContainer;
+    if(!containerId) return;
+    const container = $(containerId);
+    if(!container) return;
+
+    const apiUrl = input.dataset.suggest === "students" ? "/api/students/suggest" : "/api/teachers/suggest";
+
+    const submitMode = (input.dataset.suggest === "students") ? "students" : "teachers";
+
+    const paramsBuilder = (q) => {
+      if(input.dataset.suggest === "students"){
+        const classSelect = document.querySelector("select[name='class_id']");
+        return { q, class_id: classSelect ? classSelect.value : "" };
+      }
+      return { q };
+    };
+
+    input.addEventListener("input", debounce(() => {
+      loadSuggestions(input, container, apiUrl, paramsBuilder);
+    }, 220));
+
+    input.addEventListener("blur", () => {
+      // Delay to allow clicking suggestion items.
+      setTimeout(() => {
+        container.hidden = true;
+      }, 150);
+    });
+  });
+});
+

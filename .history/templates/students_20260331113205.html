@@ -1,0 +1,207 @@
+{% extends "base.html" %}
+{% block content %}
+
+  <div class="page-title">
+    <i class="fa-solid fa-user-graduate" style="color: var(--primary);"></i>
+    <h1>Students</h1>
+  </div>
+
+  <div class="card">
+    <div class="card-pad">
+      <form method="get" class="grid" style="grid-template-columns: 1fr 1fr; gap: 12px;">
+        <div class="field" style="margin:0;">
+          <label for="class_id"><i class="fa-solid fa-users-rectangle"></i> Class Filter</label>
+          <div class="input-group">
+            <div class="input-iconbox" aria-hidden="true"><i class="fa-solid fa-users-rectangle"></i></div>
+            <select id="class_id" name="class_id">
+              <option value="" {% if not class_id %}selected{% endif %}>All Classes</option>
+              {% for c in classes %}
+                <option value="{{ c.id }}" {% if class_id and c.id == class_id %}selected{% endif %}>{{ c.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="field" style="margin:0;">
+          <label for="q"><i class="fa-solid fa-magnifying-glass"></i> Search</label>
+          <div class="suggest-wrap">
+            <div class="input-group">
+              <div class="input-iconbox" aria-hidden="true"><i class="fa-solid fa-magnifying-glass"></i></div>
+              <input
+                id="q"
+                name="q"
+                type="search"
+                placeholder="Name, Roll No, Father Name"
+                value="{{ q }}"
+                data-suggest="students"
+                data-suggest-container="studentsSuggestBox"
+              />
+            </div>
+            <div id="studentsSuggestBox" class="suggest-box" hidden></div>
+          </div>
+        </div>
+        <div style="grid-column: 1 / -1;">
+          <button class="btn btn-primary" type="submit">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            Search
+          </button>
+          {% if is_admin %}
+            <a class="btn" href="/students?new=1">
+              <i class="fa-solid fa-plus"></i>
+              Add Student
+            </a>
+          {% endif %}
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div style="height: 12px;"></div>
+
+  <div class="card">
+    <div class="card-pad">
+      <div class="page-title" style="margin:0 0 10px;">
+        <i class="fa-solid fa-table" style="color: var(--primary);"></i>
+        <h1 style="font-size:16px;">Student List</h1>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Roll Number</th>
+              <th>Father Name</th>
+              <th>Class</th>
+              <th>Section</th>
+              <th>DOB</th>
+              <th>Contact</th>
+              {% if is_admin %}
+                <th>Actions</th>
+              {% endif %}
+            </tr>
+          </thead>
+          <tbody>
+            {% if students and students|length > 0 %}
+              {% for s in students %}
+                <tr>
+                  <td>{{ s.name }}</td>
+                  <td>{{ s.roll_number }}</td>
+                  <td>{{ s.father_name }}</td>
+                  <td>{{ s.school_class.name if s.school_class else "—" }}</td>
+                  <td>{{ s.section }}</td>
+                  <td>{{ s.dob.strftime("%Y-%m-%d") }}</td>
+                  <td>{{ s.contact_info }}</td>
+                  {% if is_admin %}
+                    <td>
+                      <div class="btn-row">
+                        <a class="btn btn-sm" href="/students?edit={{ s.id }}">
+                          <i class="fa-solid fa-pen-to-square"></i>
+                          Edit
+                        </a>
+                        <form method="post" action="/students/delete/{{ s.id }}" style="margin:0;">
+                          <button class="btn btn-sm btn-danger" type="submit" onclick="return confirm('Delete this student?');">
+                            <i class="fa-solid fa-trash"></i>
+                            Delete
+                          </button>
+                        </form>
+                      </div>
+                    </td>
+                  {% endif %}
+                </tr>
+              {% endfor %}
+            {% else %}
+              <tr><td colspan="{% if is_admin %}8{% else %}7{% endif %}" class="muted">No students found.</td></tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div style="height: 12px;"></div>
+
+  {% if is_admin %}
+    {% set open_form = (request.query_params.get('new') == '1') or (edit_student is not none) %}
+    <details {% if open_form %}open{% endif %}>
+      <summary>
+        <i class="fa-solid fa-clipboard-plus" style="color: var(--primary);"></i>
+        {% if edit_student %}Edit Student{% else %}Add Student{% endif %}
+      </summary>
+      <div class="details-body">
+        {% if edit_student %}
+          <form method="post" action="/students/edit/{{ edit_student.id }}" data-loading="true">
+        {% else %}
+          <form method="post" action="/students/add" data-loading="true">
+        {% endif %}
+            <div class="grid grid-2" style="grid-template-columns: 1fr; gap: 12px;">
+              <div class="field">
+                <label for="name"><i class="fa-solid fa-user"></i> Name <span class="muted">*</span></label>
+                <div class="input-group">
+                  <div class="input-iconbox" aria-hidden="true"><i class="fa-solid fa-user"></i></div>
+                  <input id="name" name="name" type="text" required value="{{ edit_student.name if edit_student else '' }}" />
+                </div>
+              </div>
+              <div class="field">
+                <label for="roll_number"><i class="fa-solid fa-hashtag"></i> Roll Number <span class="muted">*</span></label>
+                <div class="input-group">
+                  <div class="input-iconbox" aria-hidden="true"><i class="fa-solid fa-hashtag"></i></div>
+                  <input id="roll_number" name="roll_number" type="text" required value="{{ edit_student.roll_number if edit_student else '' }}" />
+                </div>
+              </div>
+              <div class="field">
+                <label for="father_name"><i class="fa-solid fa-user"></i> Father Name <span class="muted">*</span></label>
+                <div class="input-group">
+                  <div class="input-iconbox" aria-hidden="true"><i class="fa-solid fa-user"></i></div>
+                  <input id="father_name" name="father_name" type="text" required value="{{ edit_student.father_name if edit_student else '' }}" />
+                </div>
+              </div>
+              <div class="field">
+                <label for="class_id_form"><i class="fa-solid fa-users-rectangle"></i> Class <span class="muted">*</span></label>
+                <div class="input-group">
+                  <div class="input-iconbox" aria-hidden="true"><i class="fa-solid fa-users-rectangle"></i></div>
+                  <select id="class_id_form" name="class_id" required>
+                    {% for c in classes %}
+                      <option value="{{ c.id }}" {% if edit_student and edit_student.class_id == c.id %}selected{% elif class_id and class_id == c.id %}selected{% endif %}>{{ c.name }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+              </div>
+              <div class="field">
+                <label for="section"><i class="fa-solid fa-layer-group"></i> Section</label>
+                <div class="input-group">
+                  <div class="input-iconbox" aria-hidden="true"><i class="fa-solid fa-layer-group"></i></div>
+                  <input id="section" name="section" type="text" value="{{ edit_student.section if edit_student else '' }}" />
+                </div>
+              </div>
+              <div class="field">
+                <label for="dob"><i class="fa-regular fa-calendar"></i> Date of Birth <span class="muted">*</span></label>
+                <div class="input-group">
+                  <div class="input-iconbox" aria-hidden="true"><i class="fa-regular fa-calendar"></i></div>
+                  <input id="dob" name="dob" type="date" required value="{{ edit_student.dob.strftime('%Y-%m-%d') if edit_student else '' }}" />
+                </div>
+              </div>
+              <div class="field">
+                <label for="contact_info"><i class="fa-solid fa-phone"></i> Contact Info</label>
+                <div class="input-group">
+                  <div class="input-iconbox" aria-hidden="true"><i class="fa-solid fa-phone"></i></div>
+                  <input id="contact_info" name="contact_info" type="text" value="{{ edit_student.contact_info if edit_student else '' }}" />
+                </div>
+              </div>
+            </div>
+
+            <div class="btn-row" style="margin-top: 12px;">
+              <button class="btn btn-primary" type="submit">
+                <i class="fa-solid fa-floppy-disk"></i>
+                {% if edit_student %}Save Changes{% else %}Add Student{% endif %}
+              </button>
+              <a class="btn" href="/students">
+                <i class="fa-solid fa-xmark"></i>
+                Cancel
+              </a>
+            </div>
+          </form>
+        </div>
+    </details>
+  {% endif %}
+{% endblock %}
+

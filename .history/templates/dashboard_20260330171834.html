@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% block content %}
+  <div class="page-title">
+    <i class="fa-solid fa-gauge-high" style="color: var(--primary);"></i>
+    <h1>Dashboard</h1>
+  </div>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <div class="grid grid-3">
+    <div class="card card-pad col-3">
+      <div class="summary-card">
+        <div class="meta">
+          <div class="label">Total Students</div>
+          <div class="value">{{ students_total }}</div>
+        </div>
+        <div class="icon">
+          <i class="fa-solid fa-user-graduate"></i>
+        </div>
+      </div>
+    </div>
+
+    <div class="card card-pad col-3">
+      <div class="summary-card">
+        <div class="meta">
+          <div class="label">Total Teachers</div>
+          <div class="value">{{ teachers_total }}</div>
+        </div>
+        <div class="icon" style="background: rgba(16,185,129,0.10); color: #10b981;">
+          <i class="fa-solid fa-chalkboard-user"></i>
+        </div>
+      </div>
+    </div>
+
+    <div class="card card-pad col-3">
+      <div class="summary-card">
+        <div class="meta">
+          <div class="label">Total Classes</div>
+          <div class="value">{{ classes_total }}</div>
+        </div>
+        <div class="icon" style="background: rgba(245,158,11,0.10); color: #f59e0b;">
+          <i class="fa-solid fa-layer-group"></i>
+        </div>
+      </div>
+    </div>
+
+    <div class="card card-pad col-3">
+      <div class="summary-card">
+        <div class="meta">
+          <div class="label">Today's Attendance %</div>
+          <div class="value">{{ attendance_pct }}%</div>
+        </div>
+        <div class="icon" style="background: rgba(79,70,229,0.10); color: #4f46e5;">
+          <i class="fa-solid fa-calendar-check"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div style="height: 14px;"></div>
+
+  <div class="grid grid-2">
+    <div class="card">
+      <div class="card-pad">
+        <div class="page-title" style="margin:0 0 10px;">
+          <i class="fa-solid fa-bolt" style="color: var(--primary);"></i>
+          <h1 style="font-size:16px;">Quick Actions</h1>
+        </div>
+
+        <div class="btn-row">
+          {% if is_admin %}
+            <a class="btn btn-primary" href="/students?new=1">
+              <i class="fa-solid fa-user-plus"></i>
+              Add Student
+            </a>
+            <a class="btn" href="/teachers?new=1">
+              <i class="fa-solid fa-user-plus"></i>
+              Add Teacher
+            </a>
+          {% endif %}
+
+          <a class="btn" href="/attendance">
+            <i class="fa-solid fa-clipboard-check"></i>
+            Attendance
+          </a>
+
+          <a class="btn" href="/results">
+            <i class="fa-solid fa-chart-line"></i>
+            Results
+          </a>
+
+          <a class="btn" href="/timetable">
+            <i class="fa-solid fa-file-lines"></i>
+            Time Table
+          </a>
+
+          {% if is_admin %}
+            <a class="btn" href="/notices?new=1">
+              <i class="fa-solid fa-bullhorn"></i>
+              Add Notice
+            </a>
+          {% endif %}
+
+          <a class="btn" href="/exams">
+            <i class="fa-solid fa-clipboard-list"></i>
+            Exam Schedules
+          </a>
+        </div>
+
+        {# Keep dashboard clean for viewers: no read-only banners #}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-pad">
+        <div class="page-title" style="margin:0 0 10px;">
+          <i class="fa-solid fa-clock-rotate-left" style="color: var(--primary);"></i>
+          <h1 style="font-size:16px;">Recent Activities</h1>
+        </div>
+
+        {% if recent_activities and recent_activities|length > 0 %}
+          <div class="grid" style="gap: 10px;">
+            {% for a in recent_activities %}
+              <div class="card" style="box-shadow:none;">
+                <div class="card-pad" style="padding: 12px;">
+                  <div style="display:flex; justify-content:space-between; gap: 10px; align-items:flex-start;">
+                    <div>
+                      <div style="font-weight: 1000;">{{ a.entity|capitalize }} • {{ a.action|capitalize }}</div>
+                      <div class="small muted" style="margin-top: 4px;">{{ a.description }}</div>
+                    </div>
+                    <div class="badge badge-soft" style="height: fit-content;">
+                      <i class="fa-regular fa-clock"></i>
+                      {{ a.created_at.strftime("%Y-%m-%d %H:%M") }}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="muted small">No activities yet.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+{% endblock %}
+

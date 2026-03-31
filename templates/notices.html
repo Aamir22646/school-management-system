@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% block content %}
+  <div class="page-title">
+    <i class="fa-solid fa-bullhorn" style="color: var(--primary);"></i>
+    <h1>Notice Board</h1>
+  </div>
+
+  <div class="card">
+    <div class="card-pad">
+      <div class="page-title" style="margin:0 0 10px;">
+        <i class="fa-solid fa-grid" style="color: var(--primary);"></i>
+        <h1 style="font-size:16px;">Latest Notices</h1>
+      </div>
+
+      {% if notices and notices|length > 0 %}
+        <div class="notice-grid">
+          {% for n in notices %}
+            <div class="card notice-card" style="box-shadow:none;">
+              <div class="card-pad">
+                <div class="title">{{ n.title }}</div>
+                <div class="small muted" style="margin-bottom: 10px;">
+                  {{ n.created_at.strftime("%Y-%m-%d %H:%M") }}
+                </div>
+
+                <div class="body-snippet">
+                  {{ n.body[:140] }}{% if n.body|length > 140 %}...{% endif %}
+                </div>
+
+                <div style="margin-top: 10px; display:flex; gap: 8px; flex-wrap: wrap;">
+                  {% if n.image_filename %}
+                    <span class="badge badge-primary">
+                      <i class="fa-solid fa-image"></i>
+                      Image
+                    </span>
+                  {% endif %}
+                  {% if n.document_filename %}
+                    <span class="badge badge-soft">
+                      <i class="fa-solid fa-file"></i>
+                      Document
+                    </span>
+                  {% endif %}
+                  {% if n.link_url %}
+                    <span class="badge badge-success">
+                      <i class="fa-solid fa-link"></i>
+                      Link
+                    </span>
+                  {% endif %}
+                </div>
+
+                <div class="btn-row" style="margin-top: 12px;">
+                  <a class="btn btn-sm btn-primary" href="/notices/{{ n.id }}">
+                    <i class="fa-solid fa-eye"></i>
+                    View
+                  </a>
+
+                  {% if is_admin %}
+                    <a class="btn btn-sm" href="/notices?edit={{ n.id }}">
+                      <i class="fa-solid fa-pen-to-square"></i>
+                      Edit
+                    </a>
+                    <form method="post" action="/notices/delete/{{ n.id }}" style="margin:0;">
+                      <button class="btn btn-sm btn-danger" type="submit" onclick="return confirm('Delete this notice?');">
+                        <i class="fa-solid fa-trash"></i>
+                        Delete
+                      </button>
+                    </form>
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="muted">No notices yet.</div>
+      {% endif %}
+
+      {% if is_admin %}
+        <div style="margin-top: 12px;">
+          {% set open_form = (request.query_params.get('new') == '1') or (edit_notice is not none) %}
+          <details {% if open_form %}open{% endif %}>
+            <summary>
+              <i class="fa-solid fa-clipboard-plus" style="color: var(--primary);"></i>
+              {% if edit_notice %}Edit Notice{% else %}Add Notice{% endif %}
+            </summary>
+            <div class="details-body">
+              <form method="post" action="{% if edit_notice %}/notices/edit/{{ edit_notice.id }}{% else %}/notices/add{% endif %}" enctype="multipart/form-data" data-loading="true">
+                <div class="field">
+                  <label for="title"><i class="fa-solid fa-heading"></i> Title <span class="muted">*</span></label>
+                  <div class="input-group">
+                    <div class="input-iconbox" aria-hidden="true"><i class="fa-solid fa-heading"></i></div>
+                    <input id="title" name="title" type="text" required value="{{ edit_notice.title if edit_notice else '' }}" />
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="body"><i class="fa-solid fa-file-lines"></i> Notice Text <span class="muted">*</span></label>
+                  <div class="input-group">
+                    <div class="input-iconbox" aria-hidden="true"><i class="fa-solid fa-file-lines"></i></div>
+                    <textarea id="body" name="body" required>{{ edit_notice.body if edit_notice else '' }}</textarea>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="link_url">Link (Optional)</label>
+                  <input id="link_url" name="link_url" type="url" placeholder="https://example.com" value="{{ edit_notice.link_url if edit_notice and edit_notice.link_url else '' }}" />
+                </div>
+                <div class="field">
+                  <label for="image">Image (Optional)</label>
+                  <input id="image" name="image" type="file" accept="image/*" />
+                </div>
+                <div class="field">
+                  <label for="document">Document (Optional)</label>
+                  <input id="document" name="document" type="file" />
+                </div>
+
+                <div class="btn-row" style="margin-top: 12px;">
+                  <button class="btn btn-primary" type="submit">
+                    <i class="fa-solid fa-floppy-disk"></i>
+                    {% if edit_notice %}Save Changes{% else %}Publish Notice{% endif %}
+                  </button>
+                  <a class="btn" href="/notices">
+                    <i class="fa-solid fa-xmark"></i>
+                    Cancel
+                  </a>
+                </div>
+              </form>
+            </div>
+          </details>
+
+          {% if not open_form %}
+            <div style="margin-top: 10px;">
+              <a class="btn btn-primary" href="/notices?new=1">
+                <i class="fa-solid fa-plus"></i>
+                Add Notice
+              </a>
+            </div>
+          {% endif %}
+        </div>
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}
+

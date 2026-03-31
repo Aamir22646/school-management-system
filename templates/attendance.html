@@ -1,0 +1,226 @@
+{% extends "base.html" %}
+{% block content %}
+  <div class="page-title">
+    <i class="fa-solid fa-calendar-check" style="color: var(--primary);"></i>
+    <h1>Attendance</h1>
+  </div>
+
+  <div class="card">
+    <div class="card-pad">
+      <form method="get" class="grid" style="grid-template-columns: 1fr 1fr; gap: 12px;">
+        <div class="field" style="margin:0;">
+          <label for="class_id"><i class="fa-solid fa-users-rectangle"></i> Class <span class="muted">*</span></label>
+          <div class="input-group">
+            <div class="input-iconbox" aria-hidden="true"><i class="fa-solid fa-users-rectangle"></i></div>
+            <select id="class_id" name="class_id" required>
+              <option value="">Select Class</option>
+              {% for c in classes %}
+                <option value="{{ c.id }}" {% if class_id and c.id == class_id %}selected{% endif %}>{{ c.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="field" style="margin:0;">
+          <label for="date_str"><i class="fa-regular fa-calendar"></i> Date</label>
+          <div class="input-group">
+            <div class="input-iconbox" aria-hidden="true"><i class="fa-regular fa-calendar"></i></div>
+            <input id="date_str" name="date_str" type="date" value="{{ selected_date.strftime('%Y-%m-%d') }}" />
+          </div>
+        </div>
+        <div style="grid-column: 1 / -1;">
+          <button class="btn btn-primary" type="submit">
+            <i class="fa-solid fa-filter"></i>
+            Load Attendance
+          </button>
+          <a class="btn" href="/attendance">
+            <i class="fa-solid fa-rotate-left"></i>
+            Reset
+          </a>
+        </div>
+      </form>
+
+      {% if not class_id %}
+        <div style="margin-top: 12px;" class="badge badge-soft">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+          Please select a class to view attendance.
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if class_id %}
+    <div style="height: 12px;"></div>
+    <div class="card">
+      <div class="card-pad">
+        <div class="page-title" style="margin:0 0 10px;">
+          <i class="fa-solid fa-user-check" style="color: var(--primary);"></i>
+          <h1 style="font-size:16px;">Attendance</h1>
+        </div>
+
+        <form method="post" action="/attendance/save" data-loading="true">
+          <input type="hidden" name="class_id" value="{{ class_id }}" />
+          <input type="hidden" name="date_str" value="{{ selected_date.strftime('%Y-%m-%d') }}" />
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Roll</th>
+                  <th>Student</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for s in attendance_students %}
+                  {% set current = existing_map.get(s.id) %}
+                  <tr>
+                    <td>{{ s.roll_number }}</td>
+                    <td>
+                      <div style="font-weight:1000;">{{ s.name }}</div>
+                      <div class="small muted">{{ s.section }}</div>
+                    </td>
+                    <td>
+                      <div class="status-radio">
+                        <label class="radio-pill" data-selected="present">
+                          <input
+                            type="radio"
+                            name="attendance_{{ s.id }}"
+                            value="present"
+                            {% if current == 'present' or current is none %}checked{% endif %}
+                          />
+                          <i class="fa-solid fa-circle-check"></i>
+                          Present
+                        </label>
+                        <label class="radio-pill" data-selected="absent">
+                          <input type="radio" name="attendance_{{ s.id }}" value="absent" {% if current == 'absent' %}checked{% endif %} />
+                          <i class="fa-solid fa-circle-xmark"></i>
+                          Absent
+                        </label>
+                      </div>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+
+          {% if is_admin %}
+            <div style="margin-top: 12px;" class="btn-row">
+              <button class="btn btn-primary" type="submit">
+                <i class="fa-solid fa-floppy-disk"></i>
+                Save Attendance
+              </button>
+            </div>
+          {% endif %}
+        </form>
+      </div>
+    </div>
+
+    <div style="height: 12px;"></div>
+    <div class="grid grid-2">
+      <div class="card">
+        <div class="card-pad">
+          <div class="page-title" style="margin:0 0 10px;">
+            <i class="fa-solid fa-chart-simple" style="color: var(--primary);"></i>
+            <h1 style="font-size:16px;">Daily Summary</h1>
+          </div>
+
+          <div class="btn-row">
+            <span class="badge badge-success">
+              <i class="fa-solid fa-user-check"></i>
+              Present: {{ daily_summary.present }}
+            </span>
+            <span class="badge badge-danger">
+              <i class="fa-solid fa-user-xmark"></i>
+              Absent: {{ daily_summary.total - daily_summary.present }}
+            </span>
+            <span class="badge badge-primary">
+              <i class="fa-solid fa-percent"></i>
+              Attendance: {{ daily_summary.pct }}%
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-pad">
+          <div class="page-title" style="margin:0 0 10px;">
+            <i class="fa-solid fa-calendar-days" style="color: var(--primary);"></i>
+            <h1 style="font-size:16px;">Monthly Report</h1>
+          </div>
+
+          <form method="get">
+            <input type="hidden" name="class_id" value="{{ class_id }}" />
+            <div class="field">
+              <label for="month">Month</label>
+              <input id="month" name="month" type="month" value="{{ month }}" />
+            </div>
+            <button class="btn btn-primary" type="submit">
+              <i class="fa-solid fa-filter"></i>
+              View Monthly
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <div style="height: 12px;"></div>
+    <div class="card">
+      <div class="card-pad">
+        <div class="page-title" style="margin:0 0 10px;">
+          <i class="fa-solid fa-list-check" style="color: var(--primary);"></i>
+          <h1 style="font-size:16px;">Monthly Attendance % (Per Student)</h1>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Student</th>
+                <th>Roll</th>
+                <th>Total Sessions</th>
+                <th>Attendance %</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for s, pct, total in monthly_rows %}
+                {% if pct is not none and pct < daily_summary.low_threshold %}
+                  <tr>
+                    <td>
+                      <div style="font-weight:1000;">{{ s.name }}</div>
+                      <div class="small muted">{{ s.section }}</div>
+                    </td>
+                    <td>{{ s.roll_number }}</td>
+                    <td>{{ total }}</td>
+                    <td>
+                      <span class="badge badge-danger">
+                        <i class="fa-solid fa-triangle-exclamation"></i>
+                        {{ pct }}%
+                      </span>
+                    </td>
+                  </tr>
+                {% else %}
+                  <tr>
+                    <td>
+                      <div style="font-weight:1000;">{{ s.name }}</div>
+                      <div class="small muted">{{ s.section }}</div>
+                    </td>
+                    <td>{{ s.roll_number }}</td>
+                    <td>{{ total }}</td>
+                    <td>
+                      <span class="badge badge-success">
+                        <i class="fa-solid fa-circle-check"></i>
+                        {{ pct }}%
+                      </span>
+                    </td>
+                  </tr>
+                {% endif %}
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  {% endif %}
+{% endblock %}
+

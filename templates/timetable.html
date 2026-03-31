@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block content %}
+  <div class="page-title">
+    <i class="fa-solid fa-table" style="color: var(--primary);"></i>
+    <h1>Time Table</h1>
+  </div>
+
+  <div class="card">
+    <div class="card-pad">
+      <div class="page-title" style="margin:0 0 10px;">
+        <i class="fa-solid fa-file-lines" style="color: var(--primary);"></i>
+        <h1 style="font-size:16px;">Uploaded File</h1>
+      </div>
+
+      {% if latest_timetable %}
+        <div class="badge badge-soft" style="margin-bottom: 12px;">
+          <i class="fa-solid fa-clock"></i>
+          Uploaded: {{ latest_timetable.uploaded_at.strftime("%Y-%m-%d %H:%M") }}
+        </div>
+
+        <div class="timetable-frame" style="padding: 12px;">
+          <div style="font-weight:1000; margin-bottom: 10px;">
+            {{ latest_timetable.filename }}
+          </div>
+
+          {% if latest_timetable.file_kind == 'pdf' %}
+            <a class="btn btn-primary" href="/uploads/timetable/{{ latest_timetable.filename }}" target="_blank" rel="noopener">
+              <i class="fa-solid fa-file-pdf"></i>
+              View PDF
+            </a>
+            <div style="height: 10px;"></div>
+            <iframe
+              src="/uploads/timetable/{{ latest_timetable.filename }}"
+              class="timetable-frame"
+              style="border:0; min-height: 560px;"
+              title="Time Table PDF"
+            ></iframe>
+          {% else %}
+            <img class="timetable-image" src="/uploads/timetable/{{ latest_timetable.filename }}" alt="Time Table" />
+          {% endif %}
+        </div>
+      {% else %}
+        <div class="muted">No timetable uploaded yet.</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div style="height: 12px;"></div>
+
+  <div class="card">
+    <div class="card-pad">
+      <div class="page-title" style="margin:0 0 10px;">
+        <i class="fa-solid fa-file-upload" style="color: var(--primary);"></i>
+        <h1 style="font-size:16px;">Upload (Admin Only)</h1>
+      </div>
+
+      {% if is_admin %}
+        <form method="post" action="/timetable/upload" enctype="multipart/form-data" data-loading="true">
+          <div class="field">
+            <label for="file"><i class="fa-solid fa-file-arrow-up"></i> Time Table File <span class="muted">*</span></label>
+            <div class="input-group">
+              <div class="input-iconbox" aria-hidden="true"><i class="fa-solid fa-file-arrow-up"></i></div>
+              <input id="file" name="file" type="file" accept="application/pdf,image/*" required />
+            </div>
+          </div>
+          <div class="btn-row" style="margin-top: 12px;">
+            <button class="btn btn-primary" type="submit">
+              <i class="fa-solid fa-upload"></i>
+              Replace Time Table
+            </button>
+          </div>
+          <div class="muted small" style="margin-top: 10px;">
+            Upload replaces the timetable with the latest file (no in-place editing).
+          </div>
+        </form>
+      {% else %}
+        <div class="badge badge-soft">
+          <i class="fa-solid fa-lock"></i>
+          Upload is only allowed for admin.
+        </div>
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}
+

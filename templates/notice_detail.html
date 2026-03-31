@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block content %}
+  <div class="page-title">
+    <i class="fa-solid fa-bullhorn" style="color: var(--primary);"></i>
+    <h1>Notice Detail</h1>
+  </div>
+
+  <div class="card">
+    <div class="card-pad">
+      <div style="display:flex; justify-content:space-between; gap: 12px; align-items:flex-start; flex-wrap: wrap;">
+        <div>
+          <div style="font-weight: 1000; font-size: 18px;">{{ notice.title }}</div>
+          <div class="small muted" style="margin-top: 6px;">
+            {{ notice.created_at.strftime("%Y-%m-%d %H:%M") }}
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <a class="btn btn-sm" href="/notices">
+            <i class="fa-solid fa-arrow-left"></i>
+            Back
+          </a>
+          {% if is_admin %}
+            <a class="btn btn-sm" href="/notices?edit={{ notice.id }}">
+              <i class="fa-solid fa-pen-to-square"></i>
+              Edit
+            </a>
+          {% endif %}
+        </div>
+      </div>
+
+      <div style="height: 12px;"></div>
+
+      <div class="card" style="box-shadow:none; border-radius: 14px;">
+        <div class="card-pad" style="padding: 14px;">
+          <div class="badge badge-soft" style="margin-bottom: 10px;">
+            <i class="fa-solid fa-file-lines"></i>
+            Notice Text
+          </div>
+          <div style="white-space: pre-wrap; line-height: 1.7;">{{ notice.body }}</div>
+        </div>
+      </div>
+
+      {% if notice.image_filename %}
+        <div style="height: 12px;"></div>
+        <div class="card" style="box-shadow:none;">
+          <div class="card-pad">
+            <div class="badge badge-primary" style="margin-bottom: 10px;">
+              <i class="fa-solid fa-image"></i>
+              Image Attachment
+            </div>
+            <img class="timetable-image" src="/uploads/notices/{{ notice.image_filename }}" alt="Notice image" />
+          </div>
+        </div>
+      {% endif %}
+
+      {% if notice.document_filename %}
+        <div style="height: 12px;"></div>
+        <div class="card" style="box-shadow:none;">
+          <div class="card-pad">
+            <div class="badge badge-soft" style="margin-bottom: 10px;">
+              <i class="fa-solid fa-file"></i>
+              Document Attachment
+            </div>
+            <a class="btn btn-primary" href="/uploads/notices/{{ notice.document_filename }}" target="_blank" rel="noopener">
+              <i class="fa-solid fa-download"></i>
+              Download Document
+            </a>
+          </div>
+        </div>
+      {% endif %}
+
+      {% if notice.link_url %}
+        <div style="height: 12px;"></div>
+        <div class="card" style="box-shadow:none;">
+          <div class="card-pad">
+            <div class="badge badge-success" style="margin-bottom: 10px;">
+              <i class="fa-solid fa-link"></i>
+              External Link
+            </div>
+            <a class="btn btn-primary" href="{{ notice.link_url }}" target="_blank" rel="noopener">
+              <i class="fa-solid fa-up-right-from-square"></i>
+              Open Link
+            </a>
+          </div>
+        </div>
+      {% endif %}
+
+      {% if is_admin %}
+        <div style="height: 12px;"></div>
+        <form method="post" action="/notices/delete/{{ notice.id }}" style="margin:0;">
+          <button class="btn btn-danger" type="submit" onclick="return confirm('Delete this notice?');">
+            <i class="fa-solid fa-trash"></i>
+            Delete Notice
+          </button>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}
+

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Login - School Management System</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" integrity="sha512-SnH5WK+bZxgPHs44uWIX+LLJAJ9/2PkPKZ5QiAj6Ta86w+fs5y1ZbWqgS0ZqK3l0o2zj9f+1oO7w2v2w4tQw==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <div class="container" style="max-width: 520px; padding-top: 44px;">
+      <div class="card">
+        <div class="card-pad">
+          <div class="page-title">
+            <div class="icon" style="width: 48px; height: 48px; border-radius: 18px; background: rgba(79,70,229,0.10); display:flex; align-items:center; justify-content:center; color: var(--primary);">
+              <i class="fa-solid fa-school"></i>
+            </div>
+            <div>
+              <h1 style="margin:0; font-size:18px;">School Management System</h1>
+              <div class="muted small">Sign in to continue</div>
+            </div>
+          </div>
+
+          {% if login_error %}
+            <div class="flash error" style="margin-top: 10px;">
+              <div class="icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+              <div class="text">
+                <div class="t">Login failed</div>
+                <div class="small">{{ login_error }}</div>
+              </div>
+            </div>
+          {% endif %}
+
+          <form method="post" style="margin-top: 14px;" data-loading="true">
+            <div class="field">
+              <label for="username">Username</label>
+              <div class="input-group">
+                <div class="input-iconbox" aria-hidden="true"><i class="fa-solid fa-user"></i></div>
+                <input id="username" name="username" type="text" autocomplete="username" required />
+              </div>
+            </div>
+            <div class="field">
+              <label for="password">Password</label>
+              <div class="input-group">
+                <div class="input-iconbox" aria-hidden="true"><i class="fa-solid fa-lock"></i></div>
+                <input id="password" name="password" type="password" autocomplete="current-password" required />
+              </div>
+            </div>
+            <button class="btn btn-primary" type="submit">
+              <i class="fa-solid fa-right-to-bracket"></i>
+              Login
+            </button>
+
+            <div class="small muted" style="margin-top: 12px;">
+              New user? <a href="/signup" style="color: var(--primary); font-weight: 900; text-decoration: none;">Create an account</a>
+            </div>
+            
+          </form>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>
+
