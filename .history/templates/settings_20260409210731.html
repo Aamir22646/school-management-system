@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block content %}
+  <div class="page-title">
+    <i class="fa-solid fa-gear" style="color: var(--primary);"></i>
+    <h1>Settings</h1>
+  </div>
+
+  <div class="card">
+    <div class="card-pad">
+      <div class="page-title" style="margin:0 0 10px;">
+        <i class="fa-solid fa-building" style="color: var(--primary);"></i>
+        <h1 style="font-size:16px;">School Profile</h1>
+      </div>
+
+      {% if is_admin %}
+        <form method="post" action="/settings/update" data-loading="true">
+          <div class="field">
+            <label for="school_name"><i class="fa-solid fa-school"></i> School Name <span class="muted">*</span></label>
+            <div class="input-group">
+              <div class="input-iconbox" aria-hidden="true"><i class="fa-solid fa-school"></i></div>
+              <input id="school_name" name="school_name" type="text" required value="{{ settings.school_name }}" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="school_code"><i class="fa-solid fa-id-card"></i> School Code <span class="muted">*</span></label>
+            <div class="input-group">
+              <div class="input-iconbox" aria-hidden="true"><i class="fa-solid fa-id-card"></i></div>
+              <input id="school_code" name="school_code" type="text" required value="{{ settings.school_code }}" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="address">Address</label>
+            <div class="input-group">
+              <div class="input-iconbox" aria-hidden="true"><i class="fa-solid fa-location-dot"></i></div>
+              <input id="address" name="address" type="text" value="{{ settings.address }}" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="contact_info">Contact Info</label>
+            <div class="input-group">
+              <div class="input-iconbox" aria-hidden="true"><i class="fa-solid fa-phone"></i></div>
+              <input id="contact_info" name="contact_info" type="text" value="{{ settings.contact_info }}" />
+            </div>
+          </div>
+          <div style="height: 12px;"></div>
+<div class="card">
+    <div class="card-pad">
+        <h3>🔐 Change Password</h3>
+        
+        {% if password_error %}
+            <div class="flash error">
+                <div class="text">{{ password_error }}</div>
+            </div>
+        {% endif %}
+        
+        {% if password_success %}
+            <div class="flash success">
+                <div class="text">{{ password_success }}</div>
+            </div>
+        {% endif %}
+        
+        <form method="post" action="/settings/change-password" data-loading="true">
+            <div class="field">
+                <label for="current_password">Current Password</label>
+                <div class="input-group">
+                    <input type="password" id="current_password" name="current_password" required>
+                </div>
+            </div>
+            
+            <div class="field">
+                <label for="new_password">New Password</label>
+                <div class="input-group">
+                    <input type="password" id="new_password" name="new_password" required minlength="6">
+                </div>
+                <div class="muted small">Password must be at least 6 characters</div>
+            </div>
+            
+            <div class="field">
+                <label for="confirm_password">Confirm New Password</label>
+                <div class="input-group">
+                    <input type="password" id="confirm_password" name="confirm_password" required>
+                </div>
+            </div>
+            
+            <div class="btn-row">
+                <button type="submit" class="btn btn-primary">
+                    Update Password
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% endblock %}
+Step 2: main.py Mein Password Change Route 
+
+          <div class="btn-row" style="margin-top: 12px;">
+            <button class="btn btn-primary" type="submit">
+              <i class="fa-solid fa-floppy-disk"></i>
+              Save Settings
+            </button>
+          </div>
+        </form>
+      {% else %}
+        <div class="grid" style="grid-template-columns: 1fr; gap: 10px;">
+          <div class="badge badge-soft">
+            <i class="fa-solid fa-school"></i>
+            School Name: {{ settings.school_name }}
+          </div>
+          <div class="badge badge-soft">
+            <i class="fa-solid fa-id-card"></i>
+            School Code: {{ settings.school_code }}
+          </div>
+          <div class="badge badge-soft">
+            <i class="fa-solid fa-location-dot"></i>
+            Address: {{ settings.address if settings.address else "—" }}
+          </div>
+          <div class="badge badge-soft">
+            <i class="fa-solid fa-phone"></i>
+            Contact Info: {{ settings.contact_info if settings.contact_info else "—" }}
+          </div>
+        </div>
+
+        <div style="margin-top: 12px;" class="badge badge-soft">
+          <i class="fa-solid fa-lock"></i>
+          Read-only access. Only admin can update settings.
+        </div>
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}
+

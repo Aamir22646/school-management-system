@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+{% block content %}
+  <div class="page-title">
+    <i class="fa-solid fa-clipboard-list" style="color: var(--primary);"></i>
+    <h1>Exam Schedule</h1>
+  </div>
+
+  <div class="card">
+    <div class="card-pad">
+      <form method="get" class="grid" style="grid-template-columns: 1fr 1fr; gap: 12px;">
+        <div class="field" style="margin:0;">
+          <label for="class_id"><i class="fa-solid fa-users-rectangle"></i> Class <span class="muted">*</span></label>
+          <div class="input-group">
+            <div class="input-iconbox" aria-hidden="true"><i class="fa-solid fa-users-rectangle"></i></div>
+            <select id="class_id" name="class_id" required>
+              <option value="">Select Class</option>
+              {% for c in classes %}
+                <option value="{{ c.id }}" {% if class_id and c.id == class_id %}selected{% endif %}>{{ c.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <div style="align-self:end; display:flex; gap:10px; flex-wrap:wrap;">
+          <button class="btn btn-primary" type="submit">
+            <i class="fa-solid fa-filter"></i>
+            Load
+          </button>
+          <a class="btn" href="/exams">
+            <i class="fa-solid fa-rotate-left"></i>
+            Reset
+          </a>
+        </div>
+      </form>
+      {% if not class_id %}
+        <div style="margin-top: 12px;" class="badge badge-soft">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+          {% if is_admin %}
+            Select a class to view schedules and manage exam entries.
+          {% else %}
+            Select a class to view exam schedules.
+          {% endif %}
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if class_id %}
+    <div style="height: 12px;"></div>
+    <div class="card">
+      <div class="card-pad">
+        <div class="page-title" style="margin:0 0 10px;">
+          <i class="fa-solid fa-table" style="color: var(--primary);"></i>
+          <h1 style="font-size:16px;">Schedules (Class {{ class_id }})</h1>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Subject</th>
+                <th>Date</th>
+                <th>Time</th>
+                <th>Term</th>
+                {% if is_admin %}
+                  <th>Actions</th>
+                {% endif %}
+              </tr>
+            </thead>
+            <tbody>
+              {% if schedules and schedules|length > 0 %}
+                {% for sc in schedules %}
+                  <tr>
+                    <td>{{ sc.subject }}</td>
+                    <td>{{ sc.exam_date.strftime("%d-%m-%Y") }}</td>
+                    <td>{{ sc.time_range }}</td>
+                    <td>{{ sc.term or "Mid Term" }}</td>
+                    {% if is_admin %}
+                      <td>
+                        <div class="btn-row">
+                          <a class="btn btn-sm" href="/exams?class_id={{ class_id }}&edit={{ sc.id }}">
+                            <i class="fa-solid fa-pen-to-square"></i>
+                            Edit
+                          </a>
+                          <form method="post" action="/exams/delete/{{ sc.id }}" style="margin:0;">
+                            <button class="btn btn-sm btn-danger" type="submit" onclick="return confirm('Delete this schedule?');">
+                              <i class="fa-solid fa-trash"></i>
+                              Delete
+                            </button>
+                          </form>
+                        </div>
+                      </td>
+                    {% endif %}
+                  </tr>
+                {% endfor %}
+              {% else %}
+                <tr>
+                  <td colspan="{% if is_admin %}5{% else %}4{% endif %}" class="muted">
+                    No exam schedules found for this class.
+                  </td>
+                </tr>
+              {% endif %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    {% if is_admin %}
+      <div style="height: 12px;"></div>
+      {% set open_form = (request.query_params.get('new') == '1') or (edit_schedule is not none) %}
+      <details {% if open_form %}open{% endif %}>
+        <summary>
+          <i class="fa-solid fa-clipboard-plus" style="color: var(--primary);"></i>
+          {% if edit_schedule %}Edit Exam Schedule{% else %}Add Exam Schedule{% endif %}
+        </summary>
+        <div class="details-body">
+          {% if edit_schedule %}
+            <form method="post" action="/exams/edit/{{ edit_schedule.id }}" data-loading="true">
+          {% else %}
+            <form method="post" action="/exams/add" data-loading="true">
+          {% endif %}
+            <input type="hidden" name="class_id" value="{{ class_id }}" />
+
+            <div class="field">
+              <label for="subject"><i class="fa-solid fa-book"></i> Subject <span class="muted">*</span></label>
+              <div class="input-group">
+                <div class="input-iconbox" aria-hidden="true"><i class="fa-solid fa-book"></i></div>
+                <input id="subject" name="subject" type="text" required value="{{ edit_schedule.subject if edit_schedule else '' }}" />
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="exam_date"><i class="fa-regular fa-calendar"></i> Date <span class="muted">*</span></label>
+              <div class="input-group">
+                <div class="input-iconbox" aria-hidden="true"><i class="fa-regular fa-calendar"></i></div>
+                <input id="exam_date" name="exam_date" type="date" required value="{{ edit_schedule.exam_date.strftime('%Y-%m-%d') if edit_schedule else '' }}" />
+              </div>
+              <small class="muted">Format: DD-MM-YYYY (will be displayed as DD-MM-YYYY)</small>
+            </div>
+
+            <div class="field">
+              <label for="term"><i class="fa-solid fa-calendar-alt"></i> Term <span class="muted">*</span></label>
+              <div class="input-group">
+                <div class="input-iconbox" aria-hidden="true"><i class="fa-solid fa-calendar-alt"></i></div>
+                <select id="term" name="term" required>
+                  <option value="Mid Term" {% if edit_schedule and edit_schedule.term == 'Mid Term' %}selected{% endif %}>Mid Term</option>
+                  <option value="Final Term" {% if edit_schedule and edit_schedule.term == 'Final Term' %}selected{% endif %}>Final Term</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="time_range"><i class="fa-regular fa-clock"></i> Time Range <span class="muted">*</span></label>
+              <div class="input-group">
+                <div class="input-iconbox" aria-hidden="true"><i class="fa-regular fa-clock"></i></div>
+                <input id="time_range" name="time_range" type="text" placeholder="9:00 AM - 12:00 PM" value="{{ edit_schedule.time_range if edit_schedule else '9:00 AM - 12:00 PM' }}" required />
+              </div>
+            </div>
+
+            <div class="btn-row" style="margin-top: 12px;">
+              <button class="btn btn-primary" type="submit">
+                <i class="fa-solid fa-floppy-disk"></i>
+                {% if edit_schedule %}Save Changes{% else %}Add Schedule{% endif %}
+              </button>
+              <a class="btn" href="/exams?class_id={{ class_id }}">
+                <i class="fa-solid fa-xmark"></i>
+                Cancel
+              </a>
+            </div>
+          </form>
+        </div>
+      </details>
+      <div style="margin-top: 10px;">
+        <a class="btn btn-primary" href="/exams?class_id={{ class_id }}&new=1">
+          <i class="fa-solid fa-plus"></i>
+          Add New Schedule
+        </a>
+      </div>
+    {% endif %}
+  {% endif %}
+{% endblock %}

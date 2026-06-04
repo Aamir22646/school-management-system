@@ -131,10 +131,10 @@ class ExamSchedule(Base):
     subject: Mapped[str] = mapped_column(String(120))
     exam_date: Mapped[date] = mapped_column(Date, index=True)
     exam_time: Mapped[str] = mapped_column(String(10), default="09:00")  # "HH:MM"
+    term: Mapped[str] = mapped_column(String(50), default="Mid Term")  # "Mid Term" or "Final Term"
+    time_range: Mapped[str] = mapped_column(String(50), default="09:00 AM - 12:00 PM")  # e.g., "9:00 AM - 12:00 PM"
 
     school_class: Mapped["SchoolClass"] = relationship(back_populates="exam_schedules")
-
-
 class TimeTableFile(Base):
     __tablename__ = "timetable_files"
 

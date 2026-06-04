@@ -307,7 +307,6 @@ def dashboard(request: Request, db: Session = Depends(get_db)):
         ),
     )
 
-
 @app.get("/students", response_class=HTMLResponse)
 def students_list(
     request: Request,
@@ -315,6 +314,7 @@ def students_list(
     q: Optional[str] = None,
     class_id: Optional[str] = None,
     edit: Optional[int] = None,
+    id: Optional[int] = None,
 ):
     if not _get_user_from_request(request, db):
         return RedirectResponse(url="/login", status_code=303)
@@ -334,7 +334,12 @@ def students_list(
                 selected_class_id = None
 
     stmt = select(Student).options(selectinload(Student.school_class)).order_by(Student.name.asc())
-    if selected_class_id:
+    
+    # FIX: Agar id parameter hai to edit ko ignore karo
+    if id is not None:
+        stmt = stmt.where(Student.id == id)
+        edit = None  # Important: edit mode mat kholo
+    elif selected_class_id:
         stmt = stmt.where(Student.class_id == selected_class_id)
     if q:
         qv = f"%{q.strip()}%"
@@ -348,7 +353,8 @@ def students_list(
 
     students = db.scalars(stmt).all()
 
-    edit_student = db.get(Student, edit) if (is_admin and edit) else None
+    # FIX: Sirf tab edit_student show karo jab edit parameter explicitly diya ho
+    edit_student = db.get(Student, edit) if (is_admin and edit is not None) else None
 
     return templates.TemplateResponse(
         "students.html",
@@ -515,39 +521,6 @@ def students_delete(request: Request, student_id: int, db: Session = Depends(get
     db.commit()
 
     return _redirect_with_flash(request, "/students", "Student deleted successfully.")
-@app.get("/teachers", response_class=HTMLResponse)
-def teachers_list(
-    request: Request,
-    db: Session = Depends(get_db),
-    q: Optional[str] = None,
-    edit: Optional[int] = None,
-):
-    if not _get_user_from_request(request, db):
-        return RedirectResponse(url="/login", status_code=303)
-
-    user = _get_user_from_request(request, db)
-    is_admin = bool(user and user.role == "admin")
-
-    stmt = select(Teacher).order_by(Teacher.name.asc())
-    if q:
-        qv = f"%{q.strip()}%"
-        stmt = stmt.where(
-            or_(
-                Teacher.name.ilike(qv),
-                Teacher.subject.ilike(qv),
-                Teacher.qualification.ilike(qv),
-                Teacher.phone.ilike(qv),
-                Teacher.email.ilike(qv),
-            )
-        )
-
-    teachers = db.scalars(stmt).all()
-    edit_teacher = db.get(Teacher, edit) if (is_admin and edit) else None
-
-    return templates.TemplateResponse(
-        "teachers.html",
-        _template_context(request, db, teachers=teachers, edit_teacher=edit_teacher, q=q or ""),
-    )
 
 
 @app.post("/teachers/add", response_class=HTMLResponse)
@@ -983,8 +956,103 @@ async def results_add(
     total_marks: str = Form(""),
     num_subjects: int = Form(0),
 ):
-    # ... (original results_add code remains 100% unchanged)
-    ...
+    _require_admin(request, db)
+
+    if db.get(SchoolClass, class_id) is None:
+        return _redirect_with_flash(request, "/results", "Invalid class.", "error")
+
+    student = db.get(Student, student_id)
+    if not student or student.class_id != class_id:
+        return _redirect_with_flash(request, f"/results?class_id={class_id}", "Invalid student for selected class.", "error")
+
+    form = await request.form()
+    result_mode = form.get("result_mode", "total")
+
+    if result_mode == "total":
+        total_marks_str = str(total_marks or "").strip()
+        if not total_marks_str:
+            return _redirect_with_flash(request, f"/results?class_id={class_id}", "Total marks are required.", "error")
+
+        try:
+            total_int = int(total_marks_str)
+        except ValueError:
+            return _redirect_with_flash(request, f"/results?class_id={class_id}", "Total marks must be an integer.", "error")
+
+        if total_int < 100 or total_int > 1200:
+            return _redirect_with_flash(
+                request, f"/results?class_id={class_id}", "Total marks must be between 100 and 1200.", "error"
+            )
+
+        obtained_str = form.get("obtained_marks", "")
+        if not obtained_str:
+            return _redirect_with_flash(request, f"/results?class_id={class_id}", "Obtained marks are required.", "error")
+
+        try:
+            obtained_int = int(obtained_str)
+        except ValueError:
+            return _redirect_with_flash(request, f"/results?class_id={class_id}", "Obtained marks must be an integer.", "error")
+
+        if obtained_int < 0 or obtained_int > total_int:
+            return _redirect_with_flash(request, f"/results?class_id={class_id}", f"Obtained marks must be between 0 and {total_int}.", "error")
+
+        percentage = round((obtained_int / total_int) * 100, 2) if total_int else 0.0
+        percentage = min(max(percentage, 0.0), 100.0)
+        grade = _grade_from_percentage(percentage)
+        result_total = obtained_int
+        subject_marks_list = None
+    else:
+        num_subjects = int(num_subjects) if 3 <= num_subjects <= 9 else 3
+        total_obtained = 0
+        subject_marks_list: list[dict[str, Any]] = []
+
+        for i in range(1, num_subjects + 1):
+            subject_name = str(form.get(f"subject_name_{i}", "") or "").strip()
+            obtained_str = str(form.get(f"subject_marks_{i}", "") or "").strip()
+
+            if not subject_name:
+                return _redirect_with_flash(request, f"/results?class_id={class_id}", f"Subject {i} name is required.", "error")
+            if not obtained_str:
+                return _redirect_with_flash(request, f"/results?class_id={class_id}", f"Marks for subject {i} are required.", "error")
+
+            try:
+                obtained_int = int(obtained_str)
+            except ValueError:
+                return _redirect_with_flash(request, f"/results?class_id={class_id}", f"Invalid marks for subject {i}.", "error")
+
+            if obtained_int < 0 or obtained_int > 100:
+                return _redirect_with_flash(request, f"/results?class_id={class_id}", f"Marks for subject {i} must be between 0 and 100.", "error")
+
+            total_obtained += obtained_int
+            subject_marks_list.append({"subject": subject_name, "marks": obtained_int})
+
+        max_total = num_subjects * 100
+        percentage = round((total_obtained / max_total) * 100, 2) if max_total else 0.0
+        percentage = min(max(percentage, 0.0), 100.0)
+        grade = _grade_from_percentage(percentage)
+        result_total = total_obtained
+
+    result = Result(
+        class_id=class_id,
+        student_id=student_id,
+        created_at=datetime.utcnow(),
+        total_marks=result_total,
+        percentage=percentage,
+        grade=grade,
+        subject_marks=subject_marks_list if result_mode != "total" else None,
+    )
+    db.add(result)
+    db.add(
+        ActivityLog(
+            actor_user_id=_get_user_from_request(request, db).id,
+            action="create",
+            entity="result",
+            entity_id=str(student_id),
+            description=f"Added result for student ID {student_id}.",
+        )
+    )
+    db.commit()
+
+    return RedirectResponse(url=f"/results?class_id={class_id}", status_code=303)
 
 
 @app.post("/results/edit/{result_id}", response_class=HTMLResponse)
@@ -1229,6 +1297,8 @@ def exams_add(
     subject: str = Form(...),
     exam_date: str = Form(...),
     exam_time: str = Form("09:00"),
+    term: str = Form("Mid Term"),
+    time_range: str = Form("09:00 AM - 12:00 PM"),
 ):
     _require_admin(request, db)
     if db.get(SchoolClass, class_id) is None:
@@ -1241,7 +1311,14 @@ def exams_add(
     if not subject.strip():
         return _redirect_with_flash(request, f"/exams?class_id={class_id}", "Subject is required.", "error")
 
-    schedule = ExamSchedule(class_id=class_id, subject=subject.strip(), exam_date=d, exam_time=exam_time.strip())
+    schedule = ExamSchedule(
+        class_id=class_id, 
+        subject=subject.strip(), 
+        exam_date=d, 
+        exam_time=exam_time.strip(),
+        term=term.strip(),
+        time_range=time_range.strip()
+    )
     db.add(schedule)
     db.commit()
 
@@ -1258,7 +1335,6 @@ def exams_add(
 
     return _redirect_with_flash(request, f"/exams?class_id={class_id}", "Exam schedule added successfully.")
 
-
 @app.post("/exams/edit/{schedule_id}", response_class=HTMLResponse)
 def exams_edit(
     request: Request,
@@ -1268,6 +1344,8 @@ def exams_edit(
     subject: str = Form(...),
     exam_date: str = Form(...),
     exam_time: str = Form("09:00"),
+    term: str = Form("Mid Term"),
+    time_range: str = Form("09:00 AM - 12:00 PM"),
 ):
     _require_admin(request, db)
     schedule = db.get(ExamSchedule, schedule_id)
@@ -1286,6 +1364,8 @@ def exams_edit(
     schedule.subject = subject.strip()
     schedule.exam_date = d
     schedule.exam_time = exam_time.strip()
+    schedule.term = term.strip()
+    schedule.time_range = time_range.strip()
     db.commit()
 
     db.add(
@@ -1300,7 +1380,6 @@ def exams_edit(
     db.commit()
 
     return _redirect_with_flash(request, f"/exams?class_id={class_id}", "Exam schedule updated successfully.")
-
 
 @app.post("/exams/delete/{schedule_id}", response_class=HTMLResponse)
 def exams_delete(request: Request, schedule_id: int, db: Session = Depends(get_db)):
@@ -1342,7 +1421,47 @@ def notices_page(request: Request, db: Session = Depends(get_db), edit: Optional
         "notices.html",
         _template_context(request, db, notices=notices, edit_notice=edit_notice),
     )
+@app.get("/teachers", response_class=HTMLResponse)
+def teachers_list(
+    request: Request,
+    db: Session = Depends(get_db),
+    q: Optional[str] = None,
+    edit: Optional[int] = None,
+    id: Optional[int] = None,
+):
+    if not _get_user_from_request(request, db):
+        return RedirectResponse(url="/login", status_code=303)
 
+    user = _get_user_from_request(request, db)
+    is_admin = bool(user and user.role == "admin")
+
+    stmt = select(Teacher).order_by(Teacher.name.asc())
+    
+    # Agar id parameter hai to edit ko ignore karo
+    if id is not None:
+        stmt = stmt.where(Teacher.id == id)
+        edit = None
+    if q:
+        qv = f"%{q.strip()}%"
+        stmt = stmt.where(
+            or_(
+                Teacher.name.ilike(qv),
+                Teacher.subject.ilike(qv),
+                Teacher.qualification.ilike(qv),
+                Teacher.phone.ilike(qv),
+                Teacher.email.ilike(qv),
+            )
+        )
+
+    teachers = db.scalars(stmt).all()
+    
+    # Sirf tab edit_teacher show karo jab edit parameter explicitly diya ho
+    edit_teacher = db.get(Teacher, edit) if (is_admin and edit is not None) else None
+
+    return templates.TemplateResponse(
+        "teachers.html",
+        _template_context(request, db, teachers=teachers, edit_teacher=edit_teacher, q=q or ""),
+    )
 
 @app.get("/notices/{notice_id}", response_class=HTMLResponse)
 def notice_detail(request: Request, db: Session = Depends(get_db), notice_id: int = 0):
@@ -1528,6 +1647,7 @@ def settings_update(
     db.commit()
 
     return _redirect_with_flash(request, "/settings", "Settings updated successfully.")
+
 
 
 @app.get("/api/students/suggest")

@@ -60,6 +60,7 @@
                 <th>Subject</th>
                 <th>Date</th>
                 <th>Time</th>
+                <th>Term</th>
                 {% if is_admin %}
                   <th>Actions</th>
                 {% endif %}
@@ -70,8 +71,9 @@
                 {% for sc in schedules %}
                   <tr>
                     <td>{{ sc.subject }}</td>
-                    <td>{{ sc.exam_date.strftime("%Y-%m-%d") }}</td>
-                    <td>{{ sc.exam_time }}</td>
+                    <td>{{ sc.exam_date.strftime("%d-%m-%Y") }}</td>
+                    <td>{{ sc.time_range }}</td>
+                    <td>{{ sc.term or "Mid Term" }}</td>
                     {% if is_admin %}
                       <td>
                         <div class="btn-row">
@@ -92,7 +94,7 @@
                 {% endfor %}
               {% else %}
                 <tr>
-                  <td colspan="{% if is_admin %}4{% else %}3{% endif %}" class="muted">
+                  <td colspan="{% if is_admin %}5{% else %}4{% endif %}" class="muted">
                     No exam schedules found for this class.
                   </td>
                 </tr>
@@ -126,20 +128,31 @@
                 <input id="subject" name="subject" type="text" required value="{{ edit_schedule.subject if edit_schedule else '' }}" />
               </div>
             </div>
-            <div class="grid" style="grid-template-columns: 1fr 1fr; gap: 12px;">
-              <div class="field" style="margin-bottom:10px;">
-                <label for="exam_date"><i class="fa-regular fa-calendar"></i> Date <span class="muted">*</span></label>
-                <div class="input-group">
-                  <div class="input-iconbox" aria-hidden="true"><i class="fa-regular fa-calendar"></i></div>
-                  <input id="exam_date" name="exam_date" type="date" required value="{{ edit_schedule.exam_date.strftime('%Y-%m-%d') if edit_schedule else '' }}" />
-                </div>
+
+            <div class="field">
+              <label for="exam_date"><i class="fa-regular fa-calendar"></i> Date <span class="muted">*</span></label>
+              <div class="input-group">
+                <div class="input-iconbox" aria-hidden="true"><i class="fa-regular fa-calendar"></i></div>
+                <input id="exam_date" name="exam_date" type="date" required value="{{ edit_schedule.exam_date.strftime('%Y-%m-%d') if edit_schedule else '' }}" />
               </div>
-              <div class="field" style="margin-bottom:10px;">
-                <label for="exam_time"><i class="fa-regular fa-clock"></i> Time</label>
-                <div class="input-group">
-                  <div class="input-iconbox" aria-hidden="true"><i class="fa-regular fa-clock"></i></div>
-                  <input id="exam_time" name="exam_time" type="time" value="{{ edit_schedule.exam_time if edit_schedule else '09:00' }}" />
-                </div>
+            </div>
+
+            <div class="field">
+              <label for="term"><i class="fa-solid fa-calendar-alt"></i> Term <span class="muted">*</span></label>
+              <div class="input-group">
+                <div class="input-iconbox" aria-hidden="true"><i class="fa-solid fa-calendar-alt"></i></div>
+                <select id="term" name="term" required>
+                  <option value="Mid Term" {% if edit_schedule and edit_schedule.term == 'Mid Term' %}selected{% endif %}>Mid Term</option>
+                  <option value="Final Term" {% if edit_schedule and edit_schedule.term == 'Final Term' %}selected{% endif %}>Final Term</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="time_range"><i class="fa-regular fa-clock"></i> Time Range <span class="muted">*</span></label>
+              <div class="input-group">
+                <div class="input-iconbox" aria-hidden="true"><i class="fa-regular fa-clock"></i></div>
+                <input id="time_range" name="time_range" type="text" placeholder="9:00 AM - 12:00 PM" value="{{ edit_schedule.time_range if edit_schedule else '9:00 AM - 12:00 PM' }}" required />
               </div>
             </div>
 
@@ -165,4 +178,3 @@
     {% endif %}
   {% endif %}
 {% endblock %}
-

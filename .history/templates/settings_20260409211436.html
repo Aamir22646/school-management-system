@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-title">
+    <h1>Settings</h1>
+</div>
+
+<!-- School Profile Section -->
+<div class="card">
+    <div class="card-pad">
+        <h3>School Profile</h3>
+
+        {% if is_admin %}
+        <form method="post" action="/settings/update" data-loading="true">
+            <div class="field">
+                <label for="school_name">School Name</label>
+                <div class="input-group">
+                    <input id="school_name" name="school_name" type="text" required value="{{ settings.school_name }}" />
+                </div>
+            </div>
+            <div class="field">
+                <label for="school_code">School Code</label>
+                <div class="input-group">
+                    <input id="school_code" name="school_code" type="text" required value="{{ settings.school_code }}" />
+                </div>
+            </div>
+            <div class="field">
+                <label for="address">Address</label>
+                <div class="input-group">
+                    <input id="address" name="address" type="text" value="{{ settings.address }}" />
+                </div>
+            </div>
+            <div class="field">
+                <label for="contact_info">Contact Info</label>
+                <div class="input-group">
+                    <input id="contact_info" name="contact_info" type="text" value="{{ settings.contact_info }}" />
+                </div>
+            </div>
+
+            <div class="btn-row">
+                <button class="btn btn-primary" type="submit">
+                    Save Settings
+                </button>
+            </div>
+        </form>
+        {% else %}
+        <div class="grid">
+            <div class="badge badge-soft">
+                School Name: {{ settings.school_name }}
+            </div>
+            <div class="badge badge-soft">
+                School Code: {{ settings.school_code }}
+            </div>
+            <div class="badge badge-soft">
+                Address: {{ settings.address if settings.address else "—" }}
+            </div>
+            <div class="badge badge-soft">
+                Contact Info: {{ settings.contact_info if settings.contact_info else "—" }}
+            </div>
+        </div>
+        <div class="muted small">Read-only access. Only admin can update settings.</div>
+        {% endif %}
+    </div>
+</div>
+
+
+    </div>
+</div>
+{% endblock %}

@@ -114,7 +114,7 @@
         <div class="field">
           <label for="total_marks">Total Marks (100 - 1200)</label>
           <div class="input-group">
-            <select id="total_marks" name="total_marks" required>
+            <select id="total_marks" name="total_marks">
               <option value="">Select Total Marks</option>
               <option value="100">100</option>
               <option value="200">200</option>
@@ -199,12 +199,17 @@
     
     function setMode(){
       const v = document.querySelector('input[name="result_mode"]:checked')?.value || 'total';
+      const obtainedInput = document.getElementById('obtained_marks');
       if(v === 'total'){
         modeTotal.style.display = 'block';
         modeSubject.style.display = 'none';
+        if(obtainedInput) obtainedInput.required = true;
+        if(totalSelect) totalSelect.required = true;
       }else{
         modeTotal.style.display = 'none';
         modeSubject.style.display = 'block';
+        if(obtainedInput) obtainedInput.required = false;
+        if(totalSelect) totalSelect.required = false;
         generateSubjectFields();
       }
     }

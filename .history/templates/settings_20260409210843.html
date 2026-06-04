@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-title">
+    <h1>Settings</h1>
+</div>
+
+<!-- School Profile Section -->
+<div class="card">
+    <div class="card-pad">
+        <h3>School Profile</h3>
+
+        {% if is_admin %}
+        <form method="post" action="/settings/update" data-loading="true">
+            <div class="field">
+                <label for="school_name">School Name</label>
+                <div class="input-group">
+                    <input id="school_name" name="school_name" type="text" required value="{{ settings.school_name }}" />
+                </div>
+            </div>
+            <div class="field">
+                <label for="school_code">School Code</label>
+                <div class="input-group">
+                    <input id="school_code" name="school_code" type="text" required value="{{ settings.school_code }}" />
+                </div>
+            </div>
+            <div class="field">
+                <label for="address">Address</label>
+                <div class="input-group">
+                    <input id="address" name="address" type="text" value="{{ settings.address }}" />
+                </div>
+            </div>
+            <div class="field">
+                <label for="contact_info">Contact Info</label>
+                <div class="input-group">
+                    <input id="contact_info" name="contact_info" type="text" value="{{ settings.contact_info }}" />
+                </div>
+            </div>
+
+            <div class="btn-row">
+                <button class="btn btn-primary" type="submit">
+                    Save Settings
+                </button>
+            </div>
+        </form>
+        {% else %}
+        <div class="grid">
+            <div class="badge badge-soft">
+                School Name: {{ settings.school_name }}
+            </div>
+            <div class="badge badge-soft">
+                School Code: {{ settings.school_code }}
+            </div>
+            <div class="badge badge-soft">
+                Address: {{ settings.address if settings.address else "—" }}
+            </div>
+            <div class="badge badge-soft">
+                Contact Info: {{ settings.contact_info if settings.contact_info else "—" }}
+            </div>
+        </div>
+        <div class="muted small">Read-only access. Only admin can update settings.</div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- ✅ NEW: Change Password Section - Sirf logged in users ke liye -->
+<div style="height: 12px;"></div>
+<div class="card">
+    <div class="card-pad">
+        <h3>Change Password</h3>
+
+        {% if password_error %}
+        <div class="flash error">
+            <div class="text">{{ password_error }}</div>
+        </div>
+        {% endif %}
+
+        {% if password_success %}
+        <div class="flash success">
+            <div class="text">{{ password_success }}</div>
+        </div>
+        {% endif %}
+
+        <form method="post" action="/settings/change-password" data-loading="true">
+            <div class="field">
+                <label for="current_password">Current Password</label>
+                <div class="input-group">
+                    <input type="password" id="current_password" name="current_password" required>
+                </div>
+            </div>
+
+            <div class="field">
+                <label for="new_password">New Password</label>
+                <div class="input-group">
+                    <input type="password" id="new_password" name="new_password" required minlength="6">
+                </div>
+                <div class="muted small">Password must be at least 6 characters</div>
+            </div>
+
+            <div class="field">
+                <label for="confirm_password">Confirm New Password</label>
+                <div class="input-group">
+                    <input type="password" id="confirm_password" name="confirm_password" required>
+                </div>
+            </div>
+
+            <div class="btn-row">
+                <button type="submit" class="btn btn-primary">
+                    Update Password
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

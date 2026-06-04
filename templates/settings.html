@@ -1,81 +1,68 @@
 {% extends "base.html" %}
 {% block content %}
-  <div class="page-title">
-    <i class="fa-solid fa-gear" style="color: var(--primary);"></i>
+<div class="page-title">
     <h1>Settings</h1>
-  </div>
+</div>
 
-  <div class="card">
+<!-- School Profile Section -->
+<div class="card">
     <div class="card-pad">
-      <div class="page-title" style="margin:0 0 10px;">
-        <i class="fa-solid fa-building" style="color: var(--primary);"></i>
-        <h1 style="font-size:16px;">School Profile</h1>
-      </div>
+        <h3>School Profile</h3>
 
-      {% if is_admin %}
+        {% if is_admin %}
         <form method="post" action="/settings/update" data-loading="true">
-          <div class="field">
-            <label for="school_name"><i class="fa-solid fa-school"></i> School Name <span class="muted">*</span></label>
-            <div class="input-group">
-              <div class="input-iconbox" aria-hidden="true"><i class="fa-solid fa-school"></i></div>
-              <input id="school_name" name="school_name" type="text" required value="{{ settings.school_name }}" />
+            <div class="field">
+                <label for="school_name">School Name</label>
+                <div class="input-group">
+                    <input id="school_name" name="school_name" type="text" required value="{{ settings.school_name }}" />
+                </div>
             </div>
-          </div>
-          <div class="field">
-            <label for="school_code"><i class="fa-solid fa-id-card"></i> School Code <span class="muted">*</span></label>
-            <div class="input-group">
-              <div class="input-iconbox" aria-hidden="true"><i class="fa-solid fa-id-card"></i></div>
-              <input id="school_code" name="school_code" type="text" required value="{{ settings.school_code }}" />
+            <div class="field">
+                <label for="school_code">School Code</label>
+                <div class="input-group">
+                    <input id="school_code" name="school_code" type="text" required value="{{ settings.school_code }}" />
+                </div>
             </div>
-          </div>
-          <div class="field">
-            <label for="address">Address</label>
-            <div class="input-group">
-              <div class="input-iconbox" aria-hidden="true"><i class="fa-solid fa-location-dot"></i></div>
-              <input id="address" name="address" type="text" value="{{ settings.address }}" />
+            <div class="field">
+                <label for="address">Address</label>
+                <div class="input-group">
+                    <input id="address" name="address" type="text" value="{{ settings.address }}" />
+                </div>
             </div>
-          </div>
-          <div class="field">
-            <label for="contact_info">Contact Info</label>
-            <div class="input-group">
-              <div class="input-iconbox" aria-hidden="true"><i class="fa-solid fa-phone"></i></div>
-              <input id="contact_info" name="contact_info" type="text" value="{{ settings.contact_info }}" />
+            <div class="field">
+                <label for="contact_info">Contact Info</label>
+                <div class="input-group">
+                    <input id="contact_info" name="contact_info" type="text" value="{{ settings.contact_info }}" />
+                </div>
             </div>
-          </div>
 
-          <div class="btn-row" style="margin-top: 12px;">
-            <button class="btn btn-primary" type="submit">
-              <i class="fa-solid fa-floppy-disk"></i>
-              Save Settings
-            </button>
-          </div>
+            <div class="btn-row">
+                <button class="btn btn-primary" type="submit">
+                    Save Settings
+                </button>
+            </div>
         </form>
-      {% else %}
-        <div class="grid" style="grid-template-columns: 1fr; gap: 10px;">
-          <div class="badge badge-soft">
-            <i class="fa-solid fa-school"></i>
-            School Name: {{ settings.school_name }}
-          </div>
-          <div class="badge badge-soft">
-            <i class="fa-solid fa-id-card"></i>
-            School Code: {{ settings.school_code }}
-          </div>
-          <div class="badge badge-soft">
-            <i class="fa-solid fa-location-dot"></i>
-            Address: {{ settings.address if settings.address else "—" }}
-          </div>
-          <div class="badge badge-soft">
-            <i class="fa-solid fa-phone"></i>
-            Contact Info: {{ settings.contact_info if settings.contact_info else "—" }}
-          </div>
+        {% else %}
+        <div class="grid">
+            <div class="badge badge-soft">
+                School Name: {{ settings.school_name }}
+            </div>
+            <div class="badge badge-soft">
+                School Code: {{ settings.school_code }}
+            </div>
+            <div class="badge badge-soft">
+                Address: {{ settings.address if settings.address else "—" }}
+            </div>
+            <div class="badge badge-soft">
+                Contact Info: {{ settings.contact_info if settings.contact_info else "—" }}
+            </div>
         </div>
-
-        <div style="margin-top: 12px;" class="badge badge-soft">
-          <i class="fa-solid fa-lock"></i>
-          Read-only access. Only admin can update settings.
-        </div>
-      {% endif %}
+        <div class="muted small">Read-only access. Only admin can update settings.</div>
+        {% endif %}
     </div>
-  </div>
-{% endblock %}
+</div>
 
+
+    </div>
+</div>
+{% endblock %}
